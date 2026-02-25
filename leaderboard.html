@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — Gratitude</title>
+  <meta name="description" content="See who's been appreciated most on the Gratitude leaderboard." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Floating wall on leaderboard page too (subtle background) -->
+  <div id="floating-wall" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <a href="index.html" class="nav-logo"><span>Gratitude</span></a>
+    <a href="index.html" class="nav-link">✦ Send Thanks</a>
+  </nav>
+
+  <!-- Leaderboard -->
+  <div class="lb-page">
+    <div class="lb-header">
+      <h1 class="lb-title">The most <em>appreciated</em> people</h1>
+      <p class="lb-sub">Ranked by the number of thanks received</p>
+    </div>
+
+    <!-- Period filter -->
+    <div class="period-tabs">
+      <button class="period-btn active" data-period="all">All Time</button>
+      <button class="period-btn" data-period="month">This Month</button>
+      <button class="period-btn" data-period="week">This Week</button>
+    </div>
+
+    <!-- Leaderboard list (populated by JS) -->
+    <div id="leaderboard-list">
+      <p class="loading">Loading appreciation…</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    Gratitude — making workplaces warmer, one thank you at a time.
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

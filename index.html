@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gratitude — Appreciate your colleagues</title>
+  <meta name="description" content="Anonymously thank your colleagues and celebrate the people who make your workplace wonderful." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Floating thanks wall (background) -->
+  <div id="floating-wall" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <nav class="nav">
+    <a href="index.html" class="nav-logo"><span>Gratitude</span></a>
+    <a href="leaderboard.html" class="nav-link">🏆 Leaderboard</a>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+    <div class="hero">
+      <h1 class="hero-title">Someone deserves to <em>hear it.</em></h1>
+      <p class="hero-sub">Send anonymous appreciation to a colleague — it only takes a moment.</p>
+    </div>
+
+    <!-- Thanks form -->
+    <div class="form-card">
+      <form id="thanks-form" novalidate>
+
+        <!-- Recipient -->
+        <div class="form-group">
+          <label class="form-label" for="recipient">Who are you thanking?</label>
+          <select class="form-select" id="recipient" required>
+            <option value="">Choose a colleague…</option>
+          </select>
+        </div>
+
+        <!-- Message -->
+        <div class="form-group">
+          <label class="form-label" for="message">Your message</label>
+          <textarea
+            class="form-textarea"
+            id="message"
+            placeholder="Tell them what they did and why it mattered…"
+            maxlength="500"
+            required
+          ></textarea>
+          <div class="char-row"><span id="char-count">0/500</span></div>
+        </div>
+
+        <!-- GIF preview (shown after selection) -->
+        <div id="gif-preview-wrap">
+          <img id="gif-preview" src="" alt="Selected GIF" />
+          <button type="button" class="gif-clear-btn" onclick="clearGif()" title="Remove GIF">✕</button>
+        </div>
+
+        <!-- Attachments row -->
+        <div class="attach-row">
+          <button type="button" class="attach-btn" onclick="openGifModal()">
+            🎞 Add a GIF
+          </button>
+          <div class="image-url-wrap">
+            <input
+              type="url"
+              class="form-input"
+              id="image-url"
+              placeholder="Or paste an image URL…"
+            />
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="submit-btn" id="submit-btn">
+          Send Gratitude
+        </button>
+
+      </form>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    All messages are anonymous &amp; reviewed for positivity before being shared.
+  </footer>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <!-- GIF Picker Modal -->
+  <div id="gif-modal" role="dialog" aria-modal="true" aria-label="GIF Picker">
+    <div class="gif-modal-inner">
+      <div class="gif-modal-header">
+        <span class="gif-modal-title">Pick a GIF</span>
+        <button class="gif-close-btn" onclick="closeGifModal()" aria-label="Close">✕</button>
+      </div>
+      <input
+        type="text"
+        class="gif-search"
+        id="gif-search-input"
+        placeholder="Search GIPHY… (e.g. 'thank you', 'awesome')"
+      />
+      <div id="gif-grid"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
