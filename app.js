@@ -88,6 +88,7 @@ async function fetchWall() {
 // ------------------------------------------------------------
 function populateRecipients() {
   const select = document.getElementById('recipient');
+  if (!select) return;
   CONFIG.RECIPIENTS.sort().forEach(name => {
     const opt = document.createElement('option');
     opt.value = name;
@@ -196,7 +197,7 @@ if (form) {
     if (message.length < 10) { showToast('Please write a longer message!', 'error'); return; }
 
     if (hasSubmittedToday()) {
-      showToast('You've already shared gratitude today. Come back tomorrow! 🌸', 'info');
+      showToast("You've already shared gratitude today. Come back tomorrow!", 'info');
       return;
     }
 
@@ -204,8 +205,10 @@ if (form) {
     submitBtn.textContent = 'Sending…';
 
     try {
-      const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+      await fetch(CONFIG.APPS_SCRIPT_URL, {
         method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({
           recipient,
           message,
@@ -215,18 +218,12 @@ if (form) {
         })
       });
 
-      const data = await res.json();
-
-      if (data.success) {
-        markSubmittedToday();
-        showToast('Your gratitude has been sent! 🌻', 'success');
-        form.reset();
-        clearGif();
-        charCount.textContent = '0/500';
-        selectedGifUrl = '';
-      } else {
-        showToast(data.error || 'Something went wrong.', 'error');
-      }
+      markSubmittedToday();
+      showToast('Your gratitude has been sent! 🌻', 'success');
+      form.reset();
+      clearGif();
+      charCount.textContent = '0/500';
+      selectedGifUrl = '';
     } catch (err) {
       showToast('Could not send. Check your connection.', 'error');
     } finally {
