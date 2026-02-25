@@ -1,11 +1,10 @@
 // ============================================================
 // GRATITUDE — Configuration
-// Update APPS_SCRIPT_URL after deploying your Apps Script
 // Update RECIPIENTS with your organisation's people
 // ============================================================
 
 const CONFIG = {
-  APPS_SCRIPT_URL: "https://script.google.com/a/macros/scapia.cards/s/AKfycbyD1CKD-THTxo4mZl0XxIwUYQCDQtubf_HXuSJdhhuvintNTMluuZo9Zl4CTlLbp8OY/exec",
+  API_URL: "/api",
 
   ORG_NAME: "Scapia",
 

@@ -27,60 +27,10 @@ function generateFingerprint() {
 const FINGERPRINT = generateFingerprint();
 
 // ------------------------------------------------------------
-// Floating Wall
+// Utilities
 // ------------------------------------------------------------
-const floatingContainer = document.getElementById('floating-wall');
-const COLORS = [
-  ['#fff8e7', '#8b6914'],
-  ['#e8f5e9', '#2e7d32'],
-  ['#e3f2fd', '#1565c0'],
-  ['#fce4ec', '#880e4f'],
-  ['#f3e5f5', '#6a1b9a'],
-  ['#e0f7fa', '#00695c'],
-];
-
-function createFloatingCard(entry) {
-  const card = document.createElement('div');
-  card.className = 'float-card';
-
-  const colorPair = COLORS[Math.floor(Math.random() * COLORS.length)];
-  card.style.background = colorPair[0];
-  card.style.color = colorPair[1];
-  card.style.left = Math.random() * 88 + 'vw';
-  card.style.animationDuration = (18 + Math.random() * 18) + 's';
-  card.style.animationDelay = (Math.random() * 10) + 's';
-
-  const msg = entry.message.length > 80 ? entry.message.slice(0, 80) + '…' : entry.message;
-
-  card.innerHTML = `
-    <span class="float-to">✦ ${entry.recipient}</span>
-    <p class="float-msg">${escapeHtml(msg)}</p>
-    ${entry.gif_url ? `<img class="float-gif" src="${entry.gif_url}" alt="gif" />` : ''}
-  `;
-
-  floatingContainer.appendChild(card);
-
-  // Remove card after animation ends to keep DOM clean
-  card.addEventListener('animationend', () => card.remove());
-}
-
 function escapeHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-async function fetchWall() {
-  try {
-    const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?type=wall`);
-    const data = await res.json();
-    if (data.success && data.wall.length > 0) {
-      // Stagger card creation
-      data.wall.forEach((entry, i) => {
-        setTimeout(() => createFloatingCard(entry), i * 400);
-      });
-    }
-  } catch (err) {
-    console.error('Wall fetch failed:', err);
-  }
 }
 
 // ------------------------------------------------------------
@@ -196,19 +146,13 @@ if (form) {
     if (!recipient) { showToast('Please choose a recipient.', 'error'); return; }
     if (message.length < 10) { showToast('Please write a longer message!', 'error'); return; }
 
-    if (hasSubmittedToday()) {
-      showToast("You've already shared gratitude today. Come back tomorrow!", 'info');
-      return;
-    }
-
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending…';
 
     try {
-      await fetch(CONFIG.APPS_SCRIPT_URL, {
+      const res = await fetch(CONFIG.API_URL, {
         method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           recipient,
           message,
@@ -218,12 +162,16 @@ if (form) {
         })
       });
 
-      markSubmittedToday();
-      showToast('Your gratitude has been sent! 🌻', 'success');
-      form.reset();
-      clearGif();
-      charCount.textContent = '0/500';
-      selectedGifUrl = '';
+      const data = await res.json();
+      if (data.success) {
+        showToast('Your gratitude has been sent! 🌻', 'success');
+        form.reset();
+        clearGif();
+        charCount.textContent = '0/500';
+        selectedGifUrl = '';
+      } else {
+        showToast(data.error || 'Something went wrong.', 'error');
+      }
     } catch (err) {
       showToast('Could not send. Check your connection.', 'error');
     } finally {
@@ -243,7 +191,7 @@ async function fetchLeaderboard(period = 'all') {
   container.innerHTML = '<p class="loading">Loading…</p>';
 
   try {
-    const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?type=leaderboard&period=${period}`);
+    const res = await fetch(`${CONFIG.API_URL}?type=leaderboard&period=${period}`);
     const data = await res.json();
 
     if (!data.success || data.leaderboard.length === 0) {
@@ -281,13 +229,95 @@ async function fetchLeaderboard(period = 'all') {
 }
 
 // ------------------------------------------------------------
+// Airplane trail animation (index page)
+// ------------------------------------------------------------
+function initAirplaneAnimation() {
+  const pathEl = document.getElementById('flight-path');
+  const airplane = document.getElementById('airplane-icon');
+  const reveal = document.getElementById('trail-reveal');
+  const scene = document.getElementById('airplane-scene');
+
+  if (!pathEl || !airplane || !reveal || !scene) return;
+
+  const routes = [
+    // Bottom-left to upper-right S-curve
+    'M-20,520 C80,480 160,300 300,280 S480,380 560,260 S700,120 850,200 S1000,380 1080,300 C1140,240 1200,180 1260,160',
+    // Top-left sweeping down and up
+    'M-20,120 C100,180 200,400 350,350 S500,150 650,250 S850,450 1000,300 C1080,220 1160,280 1260,200',
+    // Mid-left gentle wave to right
+    'M-20,400 C120,300 240,500 420,380 S620,200 780,320 S980,500 1100,380 C1180,320 1220,260 1260,300',
+    // Upper arc from right to left
+    'M1260,480 C1150,400 1000,200 850,250 S650,450 500,320 S300,150 150,280 C80,320 20,400 -20,360',
+    // Low sweep from right
+    'M1260,550 C1100,600 950,350 780,400 S550,550 400,420 S200,250 80,350 C30,380 -10,420 -20,460',
+  ];
+
+  const flyMs = 10000;
+  const fadeMs = 2000;
+  const cycleMs = flyMs + fadeMs;
+
+  let currentRoute = 0;
+  let len = 0;
+  let start = null;
+  let lastCycle = -1;
+
+  function setRoute(index) {
+    const d = routes[index];
+    pathEl.setAttribute('d', d);
+    reveal.setAttribute('d', d);
+    len = pathEl.getTotalLength();
+    reveal.setAttribute('stroke-dasharray', len);
+    reveal.setAttribute('stroke-dashoffset', len);
+  }
+
+  setRoute(0);
+
+  function tick(ts) {
+    if (!start) start = ts;
+    const elapsed = (ts - start) % cycleMs;
+    const cycle = Math.floor((ts - start) / cycleMs);
+
+    // Pick a new route each cycle
+    if (cycle !== lastCycle) {
+      lastCycle = cycle;
+      currentRoute = cycle % routes.length;
+      setRoute(currentRoute);
+    }
+
+    if (elapsed <= flyMs) {
+      const t = elapsed / flyMs;
+      const d = t * len;
+
+      const p = pathEl.getPointAtLength(d);
+      const a = pathEl.getPointAtLength(Math.min(d + 5, len));
+      const deg = Math.atan2(a.y - p.y, a.x - p.x) * 180 / Math.PI;
+
+      airplane.setAttribute('transform', `translate(${p.x},${p.y}) rotate(${deg})`);
+      reveal.setAttribute('stroke-dashoffset', len - d);
+      scene.style.opacity = '1';
+    } else {
+      const fadeT = (elapsed - flyMs) / fadeMs;
+      scene.style.opacity = String(Math.max(0, 1 - fadeT));
+
+      if (fadeT >= 0.95) {
+        reveal.setAttribute('stroke-dashoffset', len);
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+}
+
+// ------------------------------------------------------------
 // Init
 // ------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   // Index page
-  if (document.getElementById('floating-wall')) {
+  if (document.getElementById('thanks-form')) {
     populateRecipients();
-    fetchWall();
+    initAirplaneAnimation();
   }
 
   // Leaderboard page
